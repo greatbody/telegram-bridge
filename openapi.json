@@ -1,0 +1,257 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Telegram Notification API",
+    "version": "1.0.0",
+    "description": "Local REST API for sending Telegram notifications."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8787",
+      "description": "Local development server"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health check",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "API is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                },
+                "example": {
+                  "ok": true,
+                  "service": "telegram-notification-api"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Route not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/send": {
+      "post": {
+        "summary": "Send Telegram notification",
+        "operationId": "sendNotification",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendRequest"
+              },
+              "examples": {
+                "defaultChat": {
+                  "summary": "Use default configured chat",
+                  "value": {
+                    "message": "Build finished successfully"
+                  }
+                },
+                "customChat": {
+                  "summary": "Override chat and parse mode",
+                  "value": {
+                    "chat_id": "123456789",
+                    "message": "<b>Hello</b>",
+                    "parse_mode": "HTML",
+                    "disable_preview": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Message sent successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendResponse"
+                },
+                "example": {
+                  "ok": true,
+                  "message_id": 110,
+                  "chat_id": "723511759",
+                  "telegram": {
+                    "message_id": 110,
+                    "chat": {
+                      "id": 723511759,
+                      "type": "private"
+                    },
+                    "text": "Build finished successfully"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request body or parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "ok": false,
+                  "error": "'message' must be a non-empty string"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Telegram API rejected the request or was unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Route not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok",
+          "service"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          },
+          "service": {
+            "type": "string",
+            "const": "telegram-notification-api"
+          }
+        }
+      },
+      "SendRequest": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Notification text to send to Telegram."
+          },
+          "chat_id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "description": "Target chat id. Optional when TELEGRAM_CHAT_ID is configured on the server."
+          },
+          "parse_mode": {
+            "type": "string",
+            "enum": [
+              "Markdown",
+              "MarkdownV2",
+              "HTML"
+            ]
+          },
+          "disable_preview": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "SendResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok",
+          "message_id",
+          "chat_id",
+          "telegram"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          },
+          "message_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "chat_id": {
+            "type": "string"
+          },
+          "telegram": {
+            "type": "object",
+            "description": "Raw Telegram sendMessage result payload.",
+            "additionalProperties": true
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ok",
+          "error"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": false
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
