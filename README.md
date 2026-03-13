@@ -109,6 +109,39 @@ The launch agent file is `com.greatbody.telegram-bridge.api.plist` and logs go t
 - `parse_mode` optional: `Markdown`, `MarkdownV2`, or `HTML`
 - `disable_preview` optional boolean
 
+`POST /send-file` sends a file to Telegram. The API automatically selects the best Telegram method (`sendPhoto`, `sendAudio`, `sendVideo`, or `sendDocument`) based on the file's MIME type.
+
+**Option 1: JSON with local file path**
+
+```bash
+curl -X POST http://127.0.0.1:8787/send-file \
+  -H 'Content-Type: application/json' \
+  -d '{"file_path":"/tmp/report.pdf","caption":"Monthly report"}'
+```
+
+JSON fields:
+
+- `file_path` required, path to a local file on the server
+- `filename` optional, override the filename sent to Telegram
+- `chat_id` optional if `TELEGRAM_CHAT_ID` is configured
+- `caption` optional string
+- `parse_mode` optional: `Markdown`, `MarkdownV2`, or `HTML` (applies to caption)
+
+**Option 2: multipart/form-data upload**
+
+```bash
+curl -X POST http://127.0.0.1:8787/send-file \
+  -F file=@/tmp/screenshot.png \
+  -F caption='Build screenshot'
+```
+
+Form fields:
+
+- `file` required, the file to upload
+- `chat_id` optional if `TELEGRAM_CHAT_ID` is configured
+- `caption` optional string
+- `parse_mode` optional: `Markdown`, `MarkdownV2`, or `HTML` (applies to caption)
+
 ## GET endpoints
 
 - `GET /health` returns service status
@@ -124,4 +157,4 @@ The launch agent file is `com.greatbody.telegram-bridge.api.plist` and logs go t
 ## Files
 
 - `telegram_client.py` holds shared Telegram and `.env` logic.
-- `api.py` exposes `GET /health` and `POST /send`.
+- `api.py` exposes `GET /health`, `POST /send`, and `POST /send-file`.
